@@ -1,0 +1,58 @@
+name: Update MyTube
+on:
+  schedule:
+    # The checks are due at 2:00 PM and 5:30 PM in BC (21:00 and 00:30 UTC; BC is UTC-7 all year). GitHub can start
+    # scheduled runs hours late, so this asks often. A run with nothing due stops within seconds.
+    - cron: '7,22,37,52 12-23 * * *'
+    - cron: '7,22,37,52 0-6 * * *'
+  workflow_dispatch:   # the "Run workflow" button: checks every channel now
+  push:                # publish page changes, without using any YouTube units
+    branches: [main]
+    paths: ['site/**', '.github/workflows/update.yml']
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: mytube-${{ github.event_name }}
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Wait for a check that is almost due
+        if: github.event_name == 'schedule'
+        run: |
+          now=$(( $(date +%s) % 86400 ))
+          for due in 75600 1800; do
+            left=$(( (due - now + 86400) % 86400 ))
+            if [ "$left" -le 3000 ]; then echo "Waiting $left seconds"; sleep $(( left + 20 )); break; fi
+          done
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Get new videos
+        id: get
+        if: github.event_name != 'push'
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python3 refresh.py
+      - name: Save them in the repo
+        if: steps.get.outputs.changed == 'yes'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add site/data
+          git commit -m 'Update videos'
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name == 'push' || steps.get.outputs.changed == 'yes'
+        with:
+          path: site
+      - id: deploy
+        if: github.event_name == 'push' || steps.get.outputs.changed == 'yes'
+        uses: actions/deploy-pages@v5

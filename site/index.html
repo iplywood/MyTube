@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MyTube</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101114">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MyTube">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--bg:#101114;--panel:#191b20;--panel2:#23262e;--line:#282c34;--muted:#9ba3b2;--text:#f1f3f6;--accent:#9b8cff;--on:#151320;--tint:#2b2848}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button,a.btn{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:0 14px;cursor:pointer;color:var(--text);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent)!important;color:var(--on)!important;border:0;font-weight:650}
+#top{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+#wrap,#top>div{max-width:820px;margin:0 auto}
+.bar{display:flex;align-items:baseline;gap:10px;padding-bottom:10px}
+h1{font-size:24px;letter-spacing:-.6px;margin:0;flex:1;overflow-wrap:anywhere}
+.muted{color:var(--muted);font-size:13px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:10px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border-radius:999px;background:var(--panel);gap:7px}
+.chips button[aria-pressed=true]{background:var(--tint);border-color:var(--accent)}
+.n{background:var(--accent);color:var(--on);border-radius:999px;font-size:13px;font-weight:700;padding:1px 7px}
+.find{display:flex;gap:8px;padding-bottom:10px}
+#q{flex:1;font-size:16px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 13px;-webkit-appearance:none}
+#sort{height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 10px;font-size:16px}
+#main{padding:0 max(16px,env(safe-area-inset-right,0px)) calc(150px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.row{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);min-height:68px}
+.row>a,.row>.open{flex:1;display:block;padding:12px 6px 12px 0;color:var(--text);text-decoration:none;border:0;background:none;text-align:left;border-radius:0}
+.row.v{gap:0}
+.row.v>a{display:flex;gap:12px;align-items:center;padding:10px 0}
+.th{flex:none;position:relative;width:128px;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:var(--panel2)}
+.th img{display:block;width:100%;height:100%;object-fit:cover}
+.th span{position:absolute;right:4px;bottom:4px;background:#000c;border-radius:5px;padding:1px 5px;font-size:12px;font-weight:600}
+.tx{flex:1}
+.v .t{-webkit-line-clamp:3;font-size:15px}
+.seen .th img{opacity:.5}
+.b{flex:none;display:flex}
+.b .i{width:44px;padding:0;background:none;border:0;color:var(--muted)}
+.b .i[aria-pressed=true]{color:var(--accent)}
+@media(max-width:560px){.b{flex-direction:column}}
+@media(min-width:561px){.th{width:176px}}
+.t{font-weight:560;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.m{color:var(--muted);font-size:13px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seen .t{color:var(--muted);font-weight:450}
+svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.left{display:flex;align-items:center;gap:12px;color:var(--accent);font-size:13px;font-weight:650;padding:16px 0}
+.left::before,.left::after{content:"";flex:1;height:2px;background:var(--tint)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0;align-items:center}
+.acts .muted{flex:1}
+.empty{padding:56px 12px;text-align:center;color:var(--muted)}
+.more{width:100%;margin-top:16px}
+nav{position:fixed;z-index:3;left:0;right:0;bottom:0;display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;flex-direction:column;gap:2px;border:0;border-radius:0;background:none;color:var(--muted);font-size:13px;min-height:58px;padding:0}
+nav button[aria-current=page]{color:var(--accent)}
+#toast{position:fixed;z-index:4;left:16px;right:16px;bottom:calc(70px + env(safe-area-inset-bottom,0px));max-width:480px;margin:auto;background:#f1f3f6;color:#171a20;border-radius:12px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:10px;min-height:48px;font-size:15px}
+#toast span{flex:1}#toast button{background:none;border:0;color:#4a37c9;font-weight:700}
+</style>
+</head>
+<body>
+<header id="top"><div>
+<div class="bar"><h1 id="title">MyTube</h1><span class="muted" id="upd"></span></div>
+<div class="chips" id="groups" aria-label="Groups"></div>
+<div class="find" id="find"><input id="q" type="search" placeholder="Search" aria-label="Search" autocomplete="off" autocorrect="off"><select id="sort" aria-label="Sort channels"><option value="new">Latest upload</option><option value="name">Name</option></select></div>
+<div class="chips" id="tags" aria-label="Filters"></div>
+</div></header>
+<main id="main"><div id="wrap"><p class="empty">Loading your feed…</p></div></main>
+<nav aria-label="Sections">
+<button data-tab="videos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10.5 9.3 4.4 2.7-4.4 2.7z"/></svg>Videos</button>
+<button data-tab="channels"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.5c.6-3.6 3-5.5 6.500-5.500s5.900 1.900 6.500 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18.500 14.600c1.700.8 2.700 2.400 3 4.900"/></svg>Channels</button>
+<button data-tab="queue"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h10M4 16h7M16 13.500v6l5-3z"/></svg><span id="qn">Queue</span></button>
+<button data-tab="backup"><svg viewBox="0 0 24 24"><path d="M12 3v11M8 7l4-4 4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Backup</button>
+</nav>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<script>
+{
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TAGS=['Diamond','Wobble','Crank','Che','Bleood','Dmv','Tezzus','Pz'], PAGE=80, FIRST=4, STEP=8;
+const ICON={plus:'<path d="M12 5v14M5 12h14"/>',done:'<path d="m5 12.500 4.500 4.500L19 7.500"/>',eye:'<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>'};
+const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+let prefs={}; try{prefs=JSON.parse(localStorage.getItem('mytube-phone'))||{}}catch(e){}
+const S={tab:prefs.tab||'videos',group:prefs.group||'all',hide:!!prefs.hide,sort:prefs.sort||'new',tags:new Set(),q:'',chan:null,show:PAGE,
+  groups:[],chans:new Map(),vids:[],days:{},watched:{},seen:{},queue:[],updated:null,ready:false,all:false,note:'',list:['2pm','530pm'].includes(prefs.list)?prefs.list:'mine',daily:{group:'',runs:[]},gone:{}};
+const LISTS={mine:'Mine','2pm':'2 PM','530pm':'5:30 PM'};
+const keep=()=>{try{localStorage.setItem('mytube-phone',JSON.stringify({tab:S.tab,group:S.group,hide:S.hide,sort:S.sort,list:S.list}))}catch(e){}};
+const ago=t=>{if(!t)return'no uploads';const s=(Date.now()-new Date(t))/1e3;if(s<3600)return Math.max(1,Math.round(s/60))+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';const d=Math.round(s/86400);return d<60?d+(d===1?' day ago':' days ago'):d<730?Math.round(d/30.4)+' months ago':Math.round(d/365)+' years ago'};
+const dur=s=>{if(!s)return'';const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const url=id=>'https://www.youtube.com/watch?v='+encodeURIComponent(id);
+const name=c=>S.chans.get(c)?.t||'Unnamed channel';
+const inGroup=(c,g)=>{const x=S.chans.get(c);return!!x&&(g==='all'||x.g.includes(S.groups.indexOf(g)))};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const words=s=>norm(s).match(/[\p{L}\p{N}_]+/gu)||[];
+
+function list(){
+  const q=words(S.q), tags=[...S.tags].map(t=>t.toLowerCase());
+  return S.vids.filter(v=>{
+    if(S.chan?v.c!==S.chan:!inGroup(v.c,S.group))return false;
+    if(S.hide&&!S.chan&&S.watched[v.id])return false;
+    if(!q.length&&!tags.length)return true;
+    v.w??=words(v.t+' '+name(v.c));
+    return q.every(t=>v.w.some(w=>w.startsWith(t)))&&(!tags.length||tags.some(t=>v.w.includes(t)));
+  });
+}
+const fresh=g=>S.seen[g]?S.vids.filter(v=>v.p>S.seen[g]&&inGroup(v.c,g)&&!(S.hide&&S.watched[v.id])).length:0;
+const queued=id=>S.queue.some(x=>x.id===id);
+// a daily check's videos that were not watched or removed on this device
+const daily=slot=>S.daily.runs.filter(r=>r.slot===slot).flatMap(r=>r.videos).filter(v=>!S.watched[v.id]&&!S.gone[v.id]);
+const anyVid=id=>S.vids.find(x=>x.id===id)||S.daily.runs.flatMap(r=>r.videos).find(x=>x.id===id);
+const row=(v,q)=>`<div class="row v ${!q&&S.watched[v.id]?'seen':''}" data-id="${esc(v.id)}"><a href="${url(v.id)}" target="_blank" rel="noopener"><div class="th"><img src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg" alt="" loading="lazy" decoding="async">${v.d?`<span>${dur(v.d)}</span>`:''}</div><div class="tx"><div class="t">${esc(v.t)}</div><div class="m">${esc([ago(v.p),S.chan?'':v.n||name(v.c)].filter(Boolean).join(' · '))}</div></div></a><div class="b">${q==='daily'
+  ?`<button class="i" data-do="queue" aria-pressed="${queued(v.id)}" aria-label="In my queue">${svg(queued(v.id)?'done':'plus')}</button><button class="i" data-do="remove" aria-label="Remove">${svg('x')}</button>`
+  :q?`<button class="i" data-do="up" aria-label="Move up">${svg('up')}</button><button class="i" data-do="remove" aria-label="Remove from queue">${svg('x')}</button>`
+  :`<button class="i" data-do="watch" aria-pressed="${!!S.watched[v.id]}" aria-label="Watched">${svg('eye')}</button><button class="i" data-do="queue" aria-pressed="${queued(v.id)}" aria-label="In queue">${svg(queued(v.id)?'done':'plus')}</button>`}</div></div>`;
+
+function head(){
+  $('title').textContent=S.chan?name(S.chan):S.tab==='queue'?'Queue':S.tab==='backup'?'Backup':'MyTube';
+  $('upd').textContent=S.note||(S.updated?'Updated '+ago(S.updated):'');
+  const bare=S.tab==='queue'||S.tab==='backup'||!!S.chan; $('groups').hidden=bare; $('find').hidden=bare; $('tags').hidden=S.tab!=='videos'||!!S.chan; $('sort').hidden=S.tab!=='channels';
+  $('groups').innerHTML=['all',...S.groups].map(g=>{const n=S.tab==='videos'?fresh(g):0;return`<button data-g="${esc(g)}" aria-pressed="${g===S.group}">${esc(g==='all'?'All':g)}${n?`<span class="n">${n}</span>`:''}</button>`}).join('');
+  $('tags').innerHTML=`<button data-hide aria-pressed="${S.hide}">Hide watched</button>`+TAGS.map(t=>`<button data-t="${t}" aria-pressed="${S.tags.has(t)}">${t}</button>`).join('');
+  const qn=S.queue.length+daily('2pm').length+daily('530pm').length; $('qn').textContent=qn?`Queue (${qn})`:'Queue';
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+}
+function videos(){
+  const all=list(), page=all.slice(0,S.show), plain=!S.q&&!S.tags.size&&!S.chan, mark=plain&&S.seen[S.group];
+  let out='', n=mark?all.findIndex(v=>v.p<=mark):-1; if(n<0)n=mark?all.length:0;
+  if(S.chan)out+=`<div class="acts"><button data-do="back">Back</button><a class="btn primary" href="https://www.youtube.com/channel/${encodeURIComponent(S.chan)}/videos" target="_blank" rel="noopener">Open channel on YouTube</a></div>`;
+  else if(plain&&mark&&n)out+=`<div class="acts"><span class="muted">${n} new since you left off</span><button data-do="seen">Mark all as seen</button></div>`;
+  else if(!plain)out+=`<div class="acts"><span class="muted">${all.length} found${S.all?' in the last 90 days':', still loading older ones'}</span></div>`;
+  page.forEach((v,i)=>{if(mark&&n&&i===n)out+='<div class="left">You left off here</div>';out+=row(v)});
+  if(!all.length)out+=`<p class="empty">${S.all?(S.chan?'No uploads in the last 90 days.':'Nothing matches.'):'Loading…'}</p>`;
+  if(all.length>page.length)out+='<button class="more" data-do="more">Show more</button>';
+  return out;
+}
+function channels(){
+  const q=norm(S.q.trim()), l=[...S.chans.values()].filter(c=>inGroup(c.id,S.group)&&(!q||norm(c.t).includes(q)));
+  l.sort(S.sort==='name'?(a,b)=>(a.t||'\uffff').localeCompare(b.t||'\uffff'):(a,b)=>(b.l||'').localeCompare(a.l||''));
+  return`<div class="acts"><span class="muted">${l.length} channels</span></div>`+l.slice(0,S.show).map(c=>`<div class="row"><button class="open" data-c="${esc(c.id)}"><div class="t">${esc(c.t||'Unnamed channel')}</div><div class="m">${esc([ago(c.l),S.group==='all'?c.g.map(i=>S.groups[i]).join(', '):''].filter(Boolean).join(' · '))}</div></button></div>`).join('')+(l.length>S.show?'<button class="more" data-do="more">Show more</button>':'')+(l.length?'':'<p class="empty">No channels match.</p>');
+}
+function queue(){
+  const tabs='<div class="chips" aria-label="Queues" style="padding:10px 0 0">'+Object.keys(LISTS).map(l=>{const n=l==='mine'?S.queue.length:daily(l).length;return`<button data-l="${l}" aria-pressed="${l===S.list}">${LISTS[l]}${n?`<span class="n">${n}</span>`:''}</button>`}).join('')+'</div>';
+  return tabs+(S.list==='mine'?mine():dailyList());
+}
+function dailyList(){
+  const l=daily(S.list), two=S.list==='2pm';
+  if(!l.length)return`<p class="empty">Nothing here right now.<br>Every day at ${LISTS[S.list]}, new videos ${two?'from':'from channels that had not uploaded yet that day in'} “${esc(S.daily.group||'most queued')}” are added.</p>`;
+  const ids=l.slice(0,50).map(x=>encodeURIComponent(x.id));
+  return`<div class="acts"><a class="btn primary" data-do="played" href="https://www.youtube.com/watch_videos?video_ids=${ids.join(',')}" target="_blank" rel="noopener">Play ${l.length>50?'first 50':'all '+l.length} on YouTube</a><button data-do="clear">Clear</button></div>`+l.map(v=>row(v,'daily')).join('');
+}
+function mine(){
+  if(!S.queue.length)return'<p class="empty">Your queue is empty. Tap + on a video to add it.</p>';
+  const ids=S.queue.slice(0,50).map(x=>encodeURIComponent(x.id));
+  return`<div class="acts"><a class="btn primary" href="https://www.youtube.com/watch_videos?video_ids=${ids.join(',')}" target="_blank" rel="noopener">Play ${S.queue.length>50?'first 50':'all'} on YouTube</a><button data-do="clear">Clear</button></div>`+S.queue.map(v=>row(v,true)).join('');
+}
+function backup(){
+  const n=Object.values(S.watched).filter(Boolean).length, gh=location.hostname.match(/^(.+)\.github\.io$/), repo=location.pathname.split('/')[1];
+  return`<p>Your watched marks, queue and "left off" points are saved only on this device. Export a copy now and then, and before removing the app or changing phones.</p>
+<p class="muted">${n} watched · ${S.queue.length} in queue</p>
+<div class="acts"><button class="primary" data-do="export">Export backup</button><button data-do="import">Import backup</button></div>`
+  +(gh&&repo?`<p class="muted">Videos update every day after 2 PM, and the 5:30 PM queue after 5:30 PM, BC time. GitHub can be late. To update sooner, open GitHub, sign in and choose Run workflow.</p><div class="acts"><a class="btn" href="https://github.com/${esc(gh[1])}/${esc(repo)}/actions/workflows/update.yml" target="_blank" rel="noopener">Update from GitHub</a></div>`:'');
+}
+function draw(){
+  head(); if(!S.ready)return;
+  $('wrap').innerHTML=S.chan?videos():S.tab==='channels'?channels():S.tab==='queue'?queue():S.tab==='backup'?backup():videos();
+}
+let tc=0;
+function toast(text,undo){const t=$('toast');t.hidden=false;t.firstElementChild.textContent=text;t.lastElementChild.hidden=!undo;t.lastElementChild.onclick=()=>{t.hidden=true;undo()};clearTimeout(tc);tc=setTimeout(()=>t.hidden=true,6000)}
+
+// ----- saving: in this browser only -----
+const MARKS='mytube-marks', obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
+const VID=/^[\w-]{11}$/;
+function clean(d){ // keeps only well-formed marks, so a damaged file cannot break the page
+  d=obj(d); const watched={},seen={},gone={};
+  for(const k of Object.keys(obj(d.gone)))if(VID.test(k))gone[k]=1;
+  for(const[k,v]of Object.entries(obj(d.watched)))if(v&&VID.test(k))watched[k]=1;
+  for(const[k,v]of Object.entries(obj(d.seen)))if(typeof v==='string'&&v)seen[k]=v;
+  const had=new Set(), queue=(Array.isArray(d.queue)?d.queue:[]).filter(x=>x&&VID.test(x.id)&&!had.has(x.id)&&had.add(x.id)).map(x=>({id:x.id,t:String(x.t??''),c:String(x.c??''),n:String(x.n??''),p:String(x.p??''),d:Number(x.d)||null}));
+  return{watched,seen,queue,gone};
+}
+function readMarks(){try{Object.assign(S,clean(JSON.parse(localStorage.getItem(MARKS))))}catch(e){}}
+const marks=()=>({watched:S.watched,seen:S.seen,queue:S.queue,gone:S.gone});
+function save(){try{localStorage.setItem(MARKS,JSON.stringify(marks()))}catch(e){toast('That change was not saved. This browser is blocking storage or is full.')}}
+const setWatched=(id,on)=>{const w={...S.watched};if(on)w[id]=1;else delete w[id];S.watched=w;save()};
+const setQueue=items=>{S.queue=items;save()};
+const setSeen=m=>{S.seen={...S.seen,...m};save()};
+addEventListener('storage',e=>{if(e.key===MARKS){readMarks();draw()}});
+async function exportMarks(){
+  const now=new Date(), fn=`mytube-backup-${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}.json`;
+  const f=new File([JSON.stringify({app:'mytube',version:1,saved:now.toISOString(),...marks()})],fn,{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){
+    try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+$('file').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f)return;
+  let d; try{d=JSON.parse(await f.text());if(d?.app!=='mytube')throw 0;d=clean(d)}catch(x){return toast('That file is not a MyTube backup.')}
+  if(!confirm(`Replace the marks on this device with this backup? It has ${Object.keys(d.watched).length} watched and ${d.queue.length} in the queue.`))return;
+  const was=marks(); Object.assign(S,d); fillSeen(); save(); draw();
+  toast('Backup imported',()=>{Object.assign(S,was);save();draw()});
+};
+// a group with no "left off" point starts from the newest video
+function fillSeen(){const p=S.vids[0]?.p;if(!p)return;const m={};for(const g of['all',...S.groups])if(!S.seen[g])m[g]=p;if(Object.keys(m).length)setSeen(m)}
+
+// ----- input -----
+const top0=()=>{S.show=PAGE;scrollTo(0,0)};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,a'); if(!b)return; const d=b.dataset;
+  if(d.tab){S.tab=d.tab;S.chan=null;S.q='';$('q').value='';keep();top0();return draw()}
+  if(d.l){S.list=d.l;keep();top0();return draw()}
+  if(d.g){S.group=d.g;keep();top0();return draw()}
+  if(d.t){S.tags.has(d.t)?S.tags.delete(d.t):S.tags.add(d.t);top0();return draw()}
+  if('hide' in d){S.hide=!S.hide;keep();top0();return draw()}
+  if(d.c){S.back=scrollY;S.backShow=S.show;S.chan=d.c;top0();return draw()}
+  const id=b.closest('.row')?.dataset.id;
+  const auto=S.tab==='queue'&&S.list!=='mine';  // one of the daily queues: videos leave it once opened
+  const mark=(ids,key,text)=>{const was=S[key];S[key]={...was,...Object.fromEntries(ids.map(i=>[i,1]))};save();draw();toast(text,()=>{S[key]=was;save();draw()})};
+  if(auto&&b.matches('.row>a'))return void setTimeout(()=>mark([id],'watched','Opened, so it left this queue'));
+  if(d.do==='played'){const ids=daily(S.list).slice(0,50).map(x=>x.id);return void setTimeout(()=>mark(ids,'watched',`Opened ${ids.length}, so they left this queue`))}
+  if(auto&&d.do==='remove')return mark([id],'gone','Removed');
+  if(auto&&d.do==='clear')return mark(daily(S.list).map(x=>x.id),'gone','Queue cleared');
+  if(b.matches('.row>a')){if(S.tab!=='queue'&&!S.watched[id])setTimeout(()=>{setWatched(id,true);patch(id)});return}
+  const v=anyVid(id);
+  if(d.do==='more'){S.show+=PAGE;return draw()}
+  if(d.do==='back'){S.chan=null;S.show=S.backShow||PAGE;draw();return scrollTo(0,S.back||0)}
+  if(d.do==='export')return exportMarks();
+  if(d.do==='import')return $('file').click();
+  if(d.do==='watch'){setWatched(id,!S.watched[id]);patch(id)}
+  if(d.do==='queue'){
+    if(queued(id))setQueue(S.queue.filter(x=>x.id!==id));
+    else{setQueue([...S.queue,{id,t:v.t,c:v.c,n:name(v.c),p:v.p,d:v.d??null}]);if(!S.watched[id])setWatched(id,true)}
+    if(auto)return draw();
+    patch(id);
+  }
+  if(d.do==='remove'||d.do==='clear'){const was=S.queue;setQueue(d.do==='clear'?[]:was.filter(x=>x.id!==id));draw();toast(d.do==='clear'?'Queue cleared':'Removed from queue',()=>{setQueue(was);draw()})}
+  if(d.do==='up'){const a=[...S.queue],i=a.findIndex(x=>x.id===id);if(i>0){[a[i-1],a[i]]=[a[i],a[i-1]];setQueue(a);draw()}}
+  if(d.do==='seen'){const was=S.seen,to=S.vids[0].p,gs=S.group==='all'?['all',...S.groups]:[S.group];setSeen(Object.fromEntries(gs.map(g=>[g,to])));top0();draw();toast('Marked as seen',()=>{setSeen(Object.fromEntries(gs.map(g=>[g,was[g]||''])));draw()})}
+});
+function patch(id){const r=document.querySelector(`.row[data-id="${CSS.escape(id)}"]`),v=S.vids.find(x=>x.id===id);if(r&&v){const im=r.querySelector('img');r.outerHTML=row(v);document.querySelector(`.row[data-id="${CSS.escape(id)}"] img`).replaceWith(im)}head()}
+let qt=0;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;top0();draw()},180)});
+$('sort').value=S.sort;$('sort').onchange=e=>{S.sort=e.target.value;keep();top0();draw()};
+
+// ----- loading: JSON files next to this page -----
+async function get(path){
+  const go=async()=>{const r=await fetch('data/'+path+'.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);return r.json()};
+  try{return await go()}catch(e){await new Promise(r=>setTimeout(r,900+Math.random()*900));return go()}
+}
+function merge(){S.vids=Object.keys(S.days).sort().reverse().flatMap(d=>S.days[d])}
+async function loadDays(ids){
+  for(let i=0;i<ids.length;i+=STEP)await Promise.all(ids.slice(i,i+STEP).map(async d=>{S.days[d]=(await get('feed/'+d)).map(([id,t,c,p,d])=>({id,t,c,p,d}))}));
+  merge();
+}
+let loading=false, checked=0;
+async function load(){
+  if(loading)return; loading=true;
+  try{
+    const f=await get('feed'), vid=([id,t,c,p,d])=>({id,t,c,p,d});
+    try{const d=await get('daily');S.daily={group:d.group,runs:d.runs.map(r=>({slot:r.slot,videos:r.videos.map(vid)}))};if(S.ready&&S.tab==='queue')draw()}catch(e){}
+    if(f.updated!==S.updated||!S.all){
+      const c=await get('channels');
+      S.groups=c.groups; S.chans=new Map(c.channels.map(([id,t,g,l])=>[id,{id,t,g,l}])); if(S.group!=='all'&&!S.groups.includes(S.group))S.group='all';
+      for(const d in S.days)if(!f.days.includes(d))delete S.days[d];
+      await loadDays(f.days.slice(0,FIRST)); fillSeen(); S.updated=f.updated; S.ready=true; draw();
+      const rest=f.days.slice(FIRST).filter(d=>!S.days[d]);
+      if(rest.length)await loadDays(rest);
+      if(!S.all){S.all=true;if(S.chan||S.q||S.tags.size||S.hide||!S.vids.length)draw()}
+    }
+    S.note=''; checked=Date.now();
+  }catch(e){
+    S.note=S.ready?'Not up to date':''; if(!S.ready)$('wrap').innerHTML='<p class="empty">Your feed could not be loaded. Check your connection, then close MyTube and open it again.</p>';
+  }
+  loading=false; head();
+}
+// a Home Screen app stays open in the background, so look for new videos when it comes back
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-checked>60000)load()});
+addEventListener('online',load);
+readMarks(); draw(); load();
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
