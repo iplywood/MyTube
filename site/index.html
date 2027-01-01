@@ -25,8 +25,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .primary{background:var(--accent)!important;color:var(--on)!important;border:0;font-weight:650}
 #top{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
 #wrap,#top>div{max-width:820px;margin:0 auto}
-.bar{display:flex;align-items:baseline;gap:10px;padding-bottom:10px}
-h1{font-size:24px;letter-spacing:-.6px;margin:0;flex:1;overflow-wrap:anywhere}
+.bar{display:flex;align-items:center;gap:10px;padding-bottom:10px}
+#upd{text-align:right}
+#go{flex:none;gap:7px;border-radius:999px;padding:0 14px 0 11px;font-weight:600}
+#go svg{width:19px;height:19px}
+#go:disabled{color:var(--muted);cursor:default}
+#go:disabled svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#go:disabled svg{animation-duration:4s}}
+.msg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.msg p{flex:1 1 100%;margin:0}
+.setup h2{font-size:20px;margin:18px 0 6px}
+.setup p{margin:0 0 12px}
+.setup ol{margin:0 0 16px;padding-left:22px}
+.setup li{margin-bottom:8px}
+.setup .btn,.setup .primary{width:100%}
+#key{width:100%;font-size:16px;height:48px;margin:16px 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 13px;-webkit-appearance:none;-webkit-text-security:disc}
+h1{font-size:24px;letter-spacing:-.6px;margin:0;flex:1 0 auto;max-width:65%;overflow-wrap:anywhere}
 .muted{color:var(--muted);font-size:13px}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:10px}
 .chips::-webkit-scrollbar{display:none}
@@ -71,7 +86,7 @@ nav button[aria-current=page]{color:var(--accent)}
 </head>
 <body>
 <header id="top"><div>
-<div class="bar"><h1 id="title">MyTube</h1><span class="muted" id="upd"></span></div>
+<div class="bar"><h1 id="title">MyTube</h1><span class="muted" id="upd"></span><button id="go" data-do="refresh" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.500A8 8 0 1 0 18 17.300M20 5v6.500h-6.500"/></svg>Refresh</button></div>
 <div class="chips" id="groups" aria-label="Groups"></div>
 <div class="find" id="find"><input id="q" type="search" placeholder="Search" aria-label="Search" autocomplete="off" autocorrect="off"><select id="sort" aria-label="Sort channels"><option value="new">Latest upload</option><option value="name">Name</option></select></div>
 <div class="chips" id="tags" aria-label="Filters"></div>
@@ -126,7 +141,8 @@ const row=(v,q)=>`<div class="row v ${!q&&S.watched[v.id]?'seen':''}" data-id="$
 
 function head(){
   $('title').textContent=S.chan?name(S.chan):S.tab==='queue'?'Queue':S.tab==='backup'?'Backup':'MyTube';
-  $('upd').textContent=S.note||(S.updated?'Updated '+ago(S.updated):'');
+  $('upd').textContent=going?phase:S.note||(S.updated?'Updated '+ago(S.updated):'');
+  $('go').hidden=!GH||S.tab!=='videos'||!!S.chan; $('go').disabled=going||!S.ready;
   const bare=S.tab==='queue'||S.tab==='backup'||!!S.chan; $('groups').hidden=bare; $('find').hidden=bare; $('tags').hidden=S.tab!=='videos'||!!S.chan; $('sort').hidden=S.tab!=='channels';
   $('groups').innerHTML=['all',...S.groups].map(g=>{const n=S.tab==='videos'?fresh(g):0;return`<button data-g="${esc(g)}" aria-pressed="${g===S.group}">${esc(g==='all'?'All':g)}${n?`<span class="n">${n}</span>`:''}</button>`}).join('');
   $('tags').innerHTML=`<button data-hide aria-pressed="${S.hide}">Hide watched</button>`+TAGS.map(t=>`<button data-t="${t}" aria-pressed="${S.tags.has(t)}">${t}</button>`).join('');
@@ -135,10 +151,12 @@ function head(){
 }
 function videos(){
   const all=list(), page=all.slice(0,S.show), plain=!S.q&&!S.tags.size&&!S.chan, mark=plain&&S.seen[S.group];
+  if(S.setup&&!S.chan)return setup();
   let out='', n=mark?all.findIndex(v=>v.p<=mark):-1; if(n<0)n=mark?all.length:0;
   if(S.chan)out+=`<div class="acts"><button data-do="back">Back</button><a class="btn primary" href="https://www.youtube.com/channel/${encodeURIComponent(S.chan)}/videos" target="_blank" rel="noopener">Open channel on YouTube</a></div>`;
   else if(plain&&mark&&n)out+=`<div class="acts"><span class="muted">${n} new since you left off</span><button data-do="seen">Mark all as seen</button></div>`;
   else if(!plain)out+=`<div class="acts"><span class="muted">${all.length} found${S.all?' in the last 90 days':', still loading older ones'}</span></div>`;
+  if(S.msg&&!S.chan)out=`<div class="msg" role="alert"><p>${esc(S.msg.text)}</p>${S.msg.url?`<a class="btn" href="${esc(S.msg.url)}" target="_blank" rel="noopener">See it on GitHub</a>`:''}<button data-do="closemsg">Close</button></div>`+out;
   page.forEach((v,i)=>{if(mark&&n&&i===n)out+='<div class="left">You left off here</div>';out+=row(v)});
   if(!all.length)out+=`<p class="empty">${S.all?(S.chan?'No uploads in the last 90 days.':'Nothing matches.'):'Loading…'}</p>`;
   if(all.length>page.length)out+='<button class="more" data-do="more">Show more</button>';
@@ -165,17 +183,121 @@ function mine(){
   return`<div class="acts"><a class="btn primary" href="https://www.youtube.com/watch_videos?video_ids=${ids.join(',')}" target="_blank" rel="noopener">Play ${S.queue.length>50?'first 50':'all'} on YouTube</a><button data-do="clear">Clear</button></div>`+S.queue.map(v=>row(v,true)).join('');
 }
 function backup(){
-  const n=Object.values(S.watched).filter(Boolean).length, gh=location.hostname.match(/^(.+)\.github\.io$/), repo=location.pathname.split('/')[1];
+  const n=Object.values(S.watched).filter(Boolean).length;
   return`<p>Your watched marks, queue and "left off" points are saved only on this device. Export a copy now and then, and before removing the app or changing phones.</p>
 <p class="muted">${n} watched · ${S.queue.length} in queue</p>
 <div class="acts"><button class="primary" data-do="export">Export backup</button><button data-do="import">Import backup</button></div>`
-  +(gh&&repo?`<p class="muted">Videos update every day after 2 PM, and the 5:30 PM queue after 5:30 PM, BC time. GitHub can be late. To update sooner, open GitHub, sign in and choose Run workflow.</p><div class="acts"><a class="btn" href="https://github.com/${esc(gh[1])}/${esc(repo)}/actions/workflows/update.yml" target="_blank" rel="noopener">Update from GitHub</a></div>`:'');
+  +(GH?`<p class="muted">Videos update every day after 2 PM, and the 5:30 PM queue after 5:30 PM, BC time. GitHub can be late. To look for new uploads any time, tap Refresh on Videos.</p><div class="acts"><a class="btn" href="https://github.com/${esc(GH)}/${esc(REPO)}/actions/workflows/update.yml" target="_blank" rel="noopener">See updates on GitHub</a>${key?'<button data-do="dropkey">Remove Refresh key</button>':''}</div>`:'');
 }
 function draw(){
-  head(); if(!S.ready)return;
+  head(); if(!S.ready||S.setup&&$('key')&&S.tab==='videos')return; // never wipe a key that is being pasted
   $('wrap').innerHTML=S.chan?videos():S.tab==='channels'?channels():S.tab==='queue'?queue():S.tab==='backup'?backup():videos();
 }
 let tc=0;
+
+// ----- Refresh: starts the update on GitHub, waits for it, then loads the new files -----
+// GitHub needs a key for this. It is made by the owner, kept only in this browser, and left out of backups.
+const GH=location.hostname.match(/^([\w-]+)\.github\.io$/)?.[1]||'', REPO=location.pathname.split('/')[1], FLOW='actions/workflows/update.yml/';
+const KEY='mytube-refresh-key', JOB='mytube-refresh', JOB_MS=18e5, MANY=5;
+const put=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}, take=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+let key=take(KEY), job=null, going=false, phase='';
+const setKey=k=>{key=k;put(KEY,k)}, setJob=j=>{job=j;put(JOB,j&&JSON.stringify(j))}, step=t=>{phase=t;head()};
+const stop=(text,url)=>Object.assign(new Error(text),{text,url});
+// waits a little, and while the app is in the background until it is back
+const pause=ms=>new Promise(r=>setTimeout(()=>{if(!document.hidden)return r();const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);r()}};document.addEventListener('visibilitychange',f)},ms));
+async function gh(path,post,open){
+  const r=await fetch(`https://api.github.com/repos/${GH}/${REPO}/${path}`,{cache:'no-store',method:post?'POST':'GET',body:post&&JSON.stringify(post),
+    headers:{Accept:'application/vnd.github+json',...(open?{}:{Authorization:'Bearer '+key}),...(post?{'Content-Type':'application/json'}:{})}});
+  const d=await r.json().catch(()=>null);
+  if(!r.ok)throw Object.assign(new Error(d?.message||''),{status:r.status});
+  return d;
+}
+const manual=async()=>(await gh(FLOW+'runs?event=workflow_dispatch&per_page=30')).workflow_runs;
+const ptDay=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'}); // YouTube's daily limit follows Pacific days
+
+async function refresh(){
+  if(going||!S.ready)return;
+  S.msg=null;
+  if(!key)return askKey('');
+  going=true; step('Starting…');
+  try{
+    const from=Object.keys(S.days).sort().reverse().slice(0,2).pop()||'', had=S.vids.filter(v=>v.p>=from).map(v=>v.id);
+    const runs=await manual(), now=runs.find(r=>r.status!=='completed'&&Date.now()-new Date(r.created_at)<JOB_MS);
+    const n=runs.filter(r=>ptDay(r.created_at)===ptDay(Date.now())).length;
+    if(!now&&n>=MANY&&!confirm(`You have refreshed ${n} times today. Each one uses about a tenth of YouTube's daily limit, which the 2 PM and 5:30 PM checks and your Mac need too. Refresh anyway?`))return;
+    // saved first, so that a check still gets followed if the app is closed right after the tap
+    setJob({at:Date.now(),id:now?.id||0,after:runs[0]?.id||0,from,had});
+    if(!now)try{const d=await gh(FLOW+'dispatches',{ref:'main',return_run_details:true});if(d?.workflow_run_id)setJob({...job,id:d.workflow_run_id})}
+    catch(e){if(e.status)throw e} // no answer: it may have started anyway, so look for it
+    await follow();
+  }catch(e){failed(e)}
+  finally{setJob(null);going=false;draw()}
+}
+async function follow(){
+  for(let none=0;;){
+    try{
+      if(!job.id){
+        const r=(await manual()).find(r=>r.id>job.after);
+        if(r)setJob({...job,id:r.id});else if(++none>12)throw stop('The check did not start. Try again.');
+      }
+      if(job.id){
+        const r=await gh('actions/runs/'+job.id);
+        if(r.status==='completed')return r.conclusion==='success'?await arrive(r):await why(r);
+        step(r.status==='in_progress'?'Checking YouTube…':'Waiting for GitHub…');
+      }
+    }catch(e){if(e.text||e.status===401||e.status===403||e.status===404&&++none>12)throw e} // anything else is a passing connection problem
+    if(Date.now()-job.at>JOB_MS)throw stop('This is taking unusually long. Look at it on GitHub, or try again later.',`https://github.com/${GH}/${REPO}/${FLOW.slice(0,-1)}`);
+    await pause(3000);
+  }
+}
+async function arrive(run){
+  step('Loading videos…');
+  for(let i=0;;i++){
+    await load(); if(S.ready&&S.updated>=run.created_at)break;
+    if(i>40)throw stop('The check finished, but its videos are not on the page yet. They should show up here in a few minutes.');
+    await pause(2000);
+  }
+  const had=new Set(job.had), l=S.vids.filter(v=>v.p>=job.from&&!had.has(v.id)), k=l.filter(v=>inGroup(v.c,S.group)).length;
+  toast(!l.length?'No new uploads':`${l.length} new video${l.length>1?'s':''}`+(S.group==='all'?'':`, ${k||'none'} in ${S.group}`));
+}
+async function why(run){ // the reason is in the run's public notes, which this kind of key cannot read, so ask without it
+  let t='';
+  if(run.conclusion!=='cancelled')try{const j=(await gh(`actions/runs/${run.id}/jobs`,null,true)).jobs.find(x=>x.conclusion!=='success');t=(await gh(`check-runs/${j.id}/annotations`,null,true)).map(a=>a.message).join(' ')}catch(e){}
+  throw stop(run.conclusion==='cancelled'?'The check was cancelled on GitHub.'
+    :/quota|dailyLimit/.test(t)?"YouTube's daily limit is used up, so Refresh won't work until it resets overnight."
+    :/channels failed/.test(t)?"YouTube didn't answer for too many channels. Try again in a few minutes."
+    :/STOP/.test(t)?'YouTube refused the API key that is saved in GitHub.'
+    :'The check failed on GitHub. Try again in a few minutes.',run.html_url);
+}
+function failed(e){
+  const limit=/rate limit/i.test(e.message);
+  if(e.status===401){setKey('');return askKey('GitHub did not accept that key. It may be incomplete, expired or deleted.')}
+  if(e.status===403&&!limit){setKey('');return askKey('That key cannot start checks. Make a new one, and choose MyTube in step 2.')}
+  S.msg={text:e.text||(limit?'GitHub is limiting requests right now. Try again in an hour.':e.status?`GitHub could not start the check (error ${e.status}). Try again later.`:'Could not reach GitHub. Check your connection and try again.'),url:e.url};
+  if(S.tab!=='videos')toast(S.msg.text);
+}
+function askKey(text){S.tab='videos';S.chan=null;S.setup=true;S.keyNote=text;$('wrap').innerHTML='';top0();draw()}
+function saveKey(){
+  const k=$('key').value.trim();
+  if(!/^github_pat_\w{20,}$/.test(k))return toast(k?'That is not the key from step 3. It starts with github_pat_':'Paste the key first');
+  setKey(k); S.setup=false; $('toast').hidden=true; top0(); draw(); refresh();
+}
+function setup(){
+  const u=`https://github.com/settings/personal-access-tokens/new?name=MyTube+Refresh&description=Lets+MyTube+on+my+iPhone+check+for+new+uploads&target_name=${GH}&expires_in=none&actions=write`;
+  return`<div class="setup"><h2>Turn on Refresh</h2>${S.keyNote?`<div class="msg" role="alert"><p>${esc(S.keyNote)}</p></div>`:''}<p>You do this once. Refresh needs a key from your GitHub account to start a check.</p>
+<ol><li>Tap <b>Make the key</b> and sign in to GitHub.</li><li>Under <b>Repository access</b>, choose <b>Only select repositories</b> and pick <b>${esc(REPO)}</b>.</li><li>Scroll down, tap <b>Generate token</b>, and copy the key it shows.</li><li>Come back here, paste it below and tap <b>Save and refresh</b>.</li></ol>
+<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Make the key</a>
+<input id="key" type="text" placeholder="Paste the key here" aria-label="Refresh key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+<button class="primary" data-do="savekey">Save and refresh</button>
+<p class="muted" style="margin-top:12px">The key stays on this phone and is not in your backups. It only controls updates in your ${esc(REPO)} repo. Never send it to anyone.</p><button data-do="nokey">Not now</button></div>`;
+}
+// a check that was running when the app was closed
+async function resume(){
+  let j=null; try{j=JSON.parse(take(JOB))}catch(e){}
+  if(!GH||!key||!j||!Array.isArray(j.had)||!(Date.now()-j.at<JOB_MS))return put(JOB,'');
+  job=j; going=true; step('Checking YouTube…');
+  try{await follow()}catch(e){failed(e)}finally{setJob(null);going=false;draw()}
+}
 function toast(text,undo){const t=$('toast');t.hidden=false;t.firstElementChild.textContent=text;t.lastElementChild.hidden=!undo;t.lastElementChild.onclick=()=>{t.hidden=true;undo()};clearTimeout(tc);tc=setTimeout(()=>t.hidden=true,6000)}
 
 // ----- saving: in this browser only -----
@@ -218,6 +340,12 @@ function fillSeen(){const p=S.vids[0]?.p;if(!p)return;const m={};for(const g of[
 const top0=()=>{S.show=PAGE;scrollTo(0,0)};
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,a'); if(!b)return; const d=b.dataset;
+  if(S.setup&&!b.closest('#wrap'))S.setup=false;
+  if(d.do==='refresh')return void refresh();
+  if(d.do==='savekey')return saveKey();
+  if(d.do==='nokey'){S.setup=false;top0();return draw()}
+  if(d.do==='closemsg'){S.msg=null;return draw()}
+  if(d.do==='dropkey'){if(confirm('Remove the Refresh key from this phone? You can also delete it on GitHub.')){setKey('');draw()}return}
   if(d.tab){S.tab=d.tab;S.chan=null;S.q='';$('q').value='';keep();top0();return draw()}
   if(d.l){S.list=d.l;keep();top0();return draw()}
   if(d.g){S.group=d.g;keep();top0();return draw()}
@@ -249,7 +377,7 @@ document.addEventListener('click',e=>{
   if(d.do==='seen'){const was=S.seen,to=S.vids[0].p,gs=S.group==='all'?['all',...S.groups]:[S.group];setSeen(Object.fromEntries(gs.map(g=>[g,to])));top0();draw();toast('Marked as seen',()=>{setSeen(Object.fromEntries(gs.map(g=>[g,was[g]||''])));draw()})}
 });
 function patch(id){const r=document.querySelector(`.row[data-id="${CSS.escape(id)}"]`),v=S.vids.find(x=>x.id===id);if(r&&v){const im=r.querySelector('img');r.outerHTML=row(v);document.querySelector(`.row[data-id="${CSS.escape(id)}"] img`).replaceWith(im)}head()}
-let qt=0;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;top0();draw()},180)});
+let qt=0;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.setup=false;S.q=e.target.value;top0();draw()},180)});
 $('sort').value=S.sort;$('sort').onchange=e=>{S.sort=e.target.value;keep();top0();draw()};
 
 // ----- loading: JSON files next to this page -----
@@ -286,7 +414,7 @@ async function load(){
 // a Home Screen app stays open in the background, so look for new videos when it comes back
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-checked>60000)load()});
 addEventListener('online',load);
-readMarks(); draw(); load();
+readMarks(); draw(); load(); resume();
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

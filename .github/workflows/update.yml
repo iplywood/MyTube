@@ -5,7 +5,7 @@ on:
     # scheduled runs hours late, so this asks often. A run with nothing due stops within seconds.
     - cron: '7,22,37,52 12-23 * * *'
     - cron: '7,22,37,52 0-6 * * *'
-  workflow_dispatch:   # the "Run workflow" button: checks every channel now
+  workflow_dispatch:   # the page's Refresh button, or "Run workflow" here: checks every channel now
   push:                # publish page changes, without using any YouTube units
     branches: [main]
     paths: ['site/**', '.github/workflows/update.yml']
@@ -42,13 +42,23 @@ jobs:
         run: python3 refresh.py
       - name: Save them in the repo
         if: steps.get.outputs.changed == 'yes'
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add site/data
-          git commit -m 'Update videos'
-          git pull --rebase origin main
-          git push origin HEAD:main
+          for try in 1 2 3; do
+            git add site/data
+            git diff --cached --quiet && exit 0
+            git commit -m 'Update videos'
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            # Refresh and a daily check ran at the same time, and the other one saved first. Check again on top of it.
+            git rebase --abort || true
+            git fetch origin main
+            git reset --hard origin/main
+            python3 refresh.py
+          done
+          exit 1
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'push' || steps.get.outputs.changed == 'yes'
         with:

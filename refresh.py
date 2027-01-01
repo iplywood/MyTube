@@ -1,5 +1,6 @@
 """Fetch new uploads for MyTube and update the JSON files in site/data. Python standard library only.
 
+A run started by hand, or by the page's Refresh button, always checks every channel.
 A scheduled run works only when a daily check is due (see SLOTS). At 2 PM every channel is checked. At 5:30 PM only the
 channels of GROUP with no upload by 2 PM that day. Each check lists the group's new videos in daily.json.
 
@@ -132,7 +133,7 @@ def main():
     since, days, now = window(meta['updated'])
     old = {d: read(f'feed/{d}.json') for d in {*days, *meta['days']} if (DATA / f'feed/{d}.json').exists()}
     members = [c[0] for c in chans if GROUP in chdoc['groups'] and chdoc['groups'].index(GROUP) in c[2]]
-    full = not todo or any(slot == '2pm' for slot, _ in todo)
+    full = not todo or os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' or any(slot == '2pm' for slot, _ in todo)
     scan = [c[0] for c in chans] if full else quiet(members, [v for l in old.values() for v in l], todo[0][1])
     failed, ids = 0, []
     with cf.ThreadPoolExecutor(16) as ex:
@@ -174,4 +175,8 @@ def main():
     changed(True)
     print(f'Checks: {", ".join(s for s, _ in todo) or "none due"}. {len(scan)} channels read. {len(added)} new videos from {len(last)} channels, {failed} channels failed, about {units} units')
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    try: main()
+    except SystemExit as e:
+        print(f'::error::{e}')  # a note on the run, which the page reads to say what went wrong
+        raise
